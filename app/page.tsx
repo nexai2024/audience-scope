@@ -3,148 +3,172 @@
 import {
   Authenticated,
   Unauthenticated,
-  useMutation,
-  useQuery,
+  UserButton,
 } from "convex/react";
-import { api } from "../convex/_generated/api";
 import Link from "next/link";
-import { SignUpButton } from "@clerk/nextjs";
-import { SignInButton } from "@clerk/nextjs";
 import { UserButton } from "@clerk/nextjs";
+import { useQuery } from "convex/react";
+import { api } from "../convex/_generated/api";
 import Navbar from "@/components/Navbar";
+import Hero from "@/components/Hero";
+
 export default function Home() {
   return (
     <>
-      <header className="sticky top-0 z-10 bg-background p-4 border-b-2 border-slate-200 dark:border-slate-800 flex flex-row justify-between items-center">
-        Convex + Next.js + Clerk
-        <UserButton />
-      </header>
-      <main className="p-8 flex flex-col gap-8">
-        <h1 className="text-4xl font-bold text-center">
-          Convex + Next.js + Clerk
-          </h1>
-        <Navbar />
+      <Navbar />
+      <main>
+        <Hero />
         <Authenticated>
-    
-          <Content />
+          <AuthenticatedContent />
         </Authenticated>
         <Unauthenticated>
-          <SignInForm />
+          <UnauthenticatedContent />
         </Unauthenticated>
       </main>
     </>
   );
 }
 
-function SignInForm() {
+function UnauthenticatedContent() {
   return (
-    <div className="flex flex-col gap-8 w-96 mx-auto">
-      <p>Log in to see the numbers</p>
-      <SignInButton mode="modal">
-        <button className="bg-foreground text-background px-4 py-2 rounded-md">
-          Sign in
-        </button>
-      </SignInButton>
-      <SignUpButton mode="modal">
-        <button className="bg-foreground text-background px-4 py-2 rounded-md">
-          Sign up
-        </button>
-      </SignUpButton>
-    </div>
+    <section className="py-20 bg-gray-50">
+      <div className="container">
+        <div className="max-w-4xl mx-auto text-center space-y-8">
+          <h2 className="text-3xl lg:text-4xl font-bold text-gray-900">
+            Ready to Transform Your Product Strategy?
+          </h2>
+          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+            Join thousands of product teams using AudienceScope to discover their perfect audience and accelerate growth.
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Link href="/sign-up">
+              <button className="btn btn-primary btn-lg">
+                Start Free Trial
+              </button>
+            </Link>
+            <Link href="/project-input">
+              <button className="btn btn-secondary btn-lg">
+                Try Demo
+              </button>
+            </Link>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8 mt-16">
+            <div className="card card-compact">
+              <div className="text-4xl font-bold gradient-text mb-2">14-day</div>
+              <div className="text-lg font-semibold text-gray-900 mb-1">Free Trial</div>
+              <p className="text-gray-600 text-sm">Full access to all features</p>
+            </div>
+            <div className="card card-compact">
+              <div className="text-4xl font-bold gradient-text mb-2">No Credit Card</div>
+              <div className="text-lg font-semibold text-gray-900 mb-1">Required</div>
+              <p className="text-gray-600 text-sm">Start instantly, no strings attached</p>
+            </div>
+            <div className="card card-compact">
+              <div className="text-4xl font-bold gradient-text mb-2">24/7</div>
+              <div className="text-lg font-semibold text-gray-900 mb-1">Support</div>
+              <p className="text-gray-600 text-sm">Expert help when you need it</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
-function Content() {
-  const { viewer, numbers } =
-    useQuery(api.myFunctions.listNumbers, {
-      count: 10,
-    }) ?? {};
-  const addNumber = useMutation(api.myFunctions.addNumber);
+function AuthenticatedContent() {
+  const { viewer, numbers } = useQuery(api.myFunctions.listNumbers, { count: 10 }) ?? {};
 
   if (viewer === undefined || numbers === undefined) {
     return (
-      <div className="mx-auto">
-        <p>loading... (consider a loading skeleton)</p>
+      <div className="flex items-center justify-center py-20">
+        <div className="loading-spinner"></div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-8 max-w-lg mx-auto">
-      <p>Welcome {viewer ?? "Anonymous"}!</p>
-      <p>
-        Click the button below and open this page in another window - this data
-        is persisted in the Convex cloud database!
-      </p>
-      <p>
-        <button
-          className="bg-foreground text-background text-sm px-4 py-2 rounded-md"
-          onClick={() => {
-            void addNumber({ value: Math.floor(Math.random() * 10) });
-          }}
-        >
-          Add a random number
-        </button>
-      </p>
-      <p>
-        Numbers:{" "}
-        {numbers?.length === 0
-          ? "Click the button!"
-          : (numbers?.join(", ") ?? "...")}
-      </p>
-      <p>
-        Edit{" "}
-        <code className="text-sm font-bold font-mono bg-slate-200 dark:bg-slate-800 px-1 py-0.5 rounded-md">
-          convex/myFunctions.ts
-        </code>{" "}
-        to change your backend
-      </p>
-      <p>
-        Edit{" "}
-        <code className="text-sm font-bold font-mono bg-slate-200 dark:bg-slate-800 px-1 py-0.5 rounded-md">
-          app/page.tsx
-        </code>{" "}
-        to change your frontend
-      </p>
-      <p>
-        See the{" "}
-        <Link href="/server" className="underline hover:no-underline">
-          /server route
-        </Link>{" "}
-        for an example of loading data in a server component
-      </p>
-      <div className="flex flex-col">
-        <p className="text-lg font-bold">Useful resources:</p>
-        <div className="flex gap-2">
-          <div className="flex flex-col gap-2 w-1/2">
-            <ResourceCard
-              title="Convex docs"
-              description="Read comprehensive documentation for all Convex features."
-              href="https://docs.convex.dev/home"
-            />
-            <ResourceCard
-              title="Stack articles"
-              description="Learn about best practices, use cases, and more from a growing
-            collection of articles, videos, and walkthroughs."
-              href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html"
-            />
+    <section className="py-20">
+      <div className="container">
+        <div className="max-w-4xl mx-auto">
+          {/* Welcome Section */}
+          <div className="card card-elevated p-8 mb-12">
+            <div className="text-center space-y-4">
+              <h2 className="text-3xl font-bold text-gray-900">
+                Welcome back to AudienceScope!
+              </h2>
+              <p className="text-xl text-gray-600">
+                Continue your journey to discover the perfect audience for your products.
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Link href="/project-input">
+                  <button className="btn btn-primary btn-lg">
+                    Create New Project
+                  </button>
+                </Link>
+                <Link href="/projects">
+                  <button className="btn btn-secondary btn-lg">
+                    View Projects
+                  </button>
+                </Link>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-col gap-2 w-1/2">
-            <ResourceCard
-              title="Templates"
-              description="Browse our collection of templates to get started quickly."
-              href="https://www.convex.dev/templates"
-            />
-            <ResourceCard
-              title="Discord"
-              description="Join our developer community to ask questions, trade tips & tricks,
-            and show off your projects."
-              href="https://www.convex.dev/community"
-            />
+
+          {/* Quick Stats */}
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <div className="card card-compact text-center">
+              <div className="text-3xl font-bold gradient-text mb-2">{numbers?.length || 0}</div>
+              <div className="text-gray-600 font-medium">Active Projects</div>
+            </div>
+            <div className="card card-compact text-center">
+              <div className="text-3xl font-bold gradient-text mb-2">24</div>
+              <div className="text-gray-600 font-medium">Personas Generated</div>
+            </div>
+            <div className="card card-compact text-center">
+              <div className="text-3xl font-bold gradient-text mb-2">156</div>
+              <div className="text-gray-600 font-medium">Communities Found</div>
+            </div>
+            <div className="card card-compact text-center">
+              <div className="text-3xl font-bold gradient-text mb-2">89%</div>
+              <div className="text-gray-600 font-medium">Match Accuracy</div>
+            </div>
+          </div>
+
+          {/* Recent Activity */}
+          <div className="card p-6">
+            <h3 className="text-xl font-bold text-gray-900 mb-4">Quick Actions</h3>
+            <div className="grid md:grid-cols-3 gap-4">
+              <Link href="/project-input" className="card card-interactive p-4 text-center group">
+                <div className="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                  <span className="text-primary-600 text-xl">+</span>
+                </div>
+                <div className="font-semibold text-gray-900">New Project</div>
+                <div className="text-sm text-gray-600 mt-1">Start analyzing a new product</div>
+              </Link>
+
+              <Link href="/personas" className="card card-interactive p-4 text-center group">
+                <div className="w-12 h-12 bg-secondary-100 rounded-xl flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                  <span className="text-secondary-600 text-xl">👥</span>
+                </div>
+                <div className="font-semibold text-gray-900">Generate Personas</div>
+                <div className="text-sm text-gray-600 mt-1">Create AI-powered user profiles</div>
+              </Link>
+
+              <Link href="/communities" className="card card-interactive p-4 text-center group">
+                <div className="w-12 h-12 bg-success-100 rounded-xl flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                  <span className="text-success-600 text-xl">🔍</span>
+                </div>
+                <div className="font-semibold text-gray-900">Find Communities</div>
+                <div className="text-sm text-gray-600 mt-1">Discover relevant user groups</div>
+              </Link>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 

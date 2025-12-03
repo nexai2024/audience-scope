@@ -2,77 +2,319 @@ import { v } from "convex/values";
 import { query, mutation, action } from "./_generated/server";
 import { api } from "./_generated/api";
 
-// Write your Convex functions in any file inside this directory (`convex`).
-// See https://docs.convex.dev/functions for more.
+// User Management Functions for AudienceScope
 
-// You can read data from the database via a query:
-export const listNumbers = query({
-  // Validators for arguments.
-  args: {
-    count: v.number(),
+// Get current authenticated user
+export const getCurrentUser = query({
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      return null;
+    }
+
+    // Look up user by Clerk ID
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerk", q => q.eq("clerkId", identity.subject))
+      .first();
+
+    return user;
   },
+});
 
-  // Query implementation.
-  handler: async (ctx, args) => {
-    //// Read the database as many times as you need here.
-    //// See https://docs.convex.dev/database/reading-data.
-    const numbers = await ctx.db
-      .query("numbers")
-      // Ordered by _creationTime, return most recent
+// Create or update user from authentication
+export const ensureUserExists = mutation({
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      throw new Error("User not authenticated");
+    }
+
+    // Check if user already exists
+    const existingUser = await ctx.db
+      .query("users")
+      .withIndex("by_clerk", q => q.eq("clerkId", identity.subject))
+      .first();
+
+    const now = Date.now();
+
+    if (existingUser) {
+      // Update existing user with latest info
+      await ctx.db.patch(existingUser._id, {
+        name: identity.name || existingUser.name,
+        email: identity.email || existingUser.email,
+        avatarUrl: identity.pictureUrl || existingUser.avatarUrl,
+        updatedAt: now,
+      });
+      return existingUser._id;
+    } else {
+      // Create new user
+      const userId = await ctx.db.insert("users", {
+        clerkId: identity.subject,
+        email: identity.email || "",
+        name: identity.name || "",
+        avatarUrl: identity.pictureUrl,
+        subscription: "free", // Default subscription
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      // Create default user settings
+      await ctx.db.insert("userSettings", {
+        userId,
+        preferences: {
+          notificationEmails: true,
+          weeklyDigest: true,
+          aiModelPreference: "gpt-4",
+          maxTokensPerRequest: 2000,
+        },
+        quotas: {
+          dailyAiRequests: 50,
+          monthlyAiRequests: 500,
+          dailyApiCalls: 1000,
+        },
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      return userId;
+    }
+  },
+});
+
+// Get user projects
+export const getUserProjects = query({
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      return [];
+    }
+
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_user", q => q.eq("userId", user._id))
       .order("desc")
-      .take(args.count);
-    return {
-      viewer: (await ctx.auth.getUserIdentity())?.name ?? null,
-      numbers: numbers.reverse().map((number) => number.value),
-    };
+      .collect();
+
+    return projects;
   },
 });
 
-// You can write data to the database via a mutation:
-export const addNumber = mutation({
-  // Validators for arguments.
+// Create new project
+export const createProject = mutation({
   args: {
-    value: v.number(),
+    name: v.string(),
+    description: v.string(),
   },
-
-  // Mutation implementation.
   handler: async (ctx, args) => {
-    //// Insert or modify documents in the database here.
-    //// Mutations can also read from the database like queries.
-    //// See https://docs.convex.dev/database/writing-data.
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
 
-    const id = await ctx.db.insert("numbers", { value: args.value });
+    const now = Date.now();
+    const projectId = await ctx.db.insert("projects", {
+      userId: user._id,
+      name: args.name,
+      description: args.description,
+      status: "draft",
+      createdAt: now,
+      updatedAt: now,
+    });
 
-    console.log("Added new document with id:", id);
-    // Optionally, return a value from your mutation.
-    // return id;
+    return projectId;
   },
 });
 
-// You can fetch data from and send data to third-party APIs via an action:
-export const myAction = action({
-  // Validators for arguments.
+// Get project details
+export const getProject = query({
   args: {
-    first: v.number(),
-    second: v.string(),
+    projectId: v.id("projects"),
   },
-
-  // Action implementation.
   handler: async (ctx, args) => {
-    //// Use the browser-like `fetch` API to send HTTP requests.
-    //// See https://docs.convex.dev/functions/actions#calling-third-party-apis-and-using-npm-packages.
-    // const response = await ctx.fetch("https://api.thirdpartyservice.com");
-    // const data = await response.json();
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      return null;
+    }
 
-    //// Query data by running Convex queries.
-    const data = await ctx.runQuery(api.myFunctions.listNumbers, {
-      count: 10,
-    });
-    console.log(data);
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== user._id) {
+      return null;
+    }
 
-    //// Write data by running Convex mutations.
-    await ctx.runMutation(api.myFunctions.addNumber, {
-      value: args.first,
+    return project;
+  },
+});
+
+// Get personas for a project
+export const getProjectPersonas = query({
+  args: {
+    projectId: v.id("projects"),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      return [];
+    }
+
+    // First verify user owns the project
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== user._id) {
+      return [];
+    }
+
+    const personas = await ctx.db
+      .query("personas")
+      .withIndex("by_project", q => q.eq("projectId", args.projectId))
+      .collect();
+
+    return personas;
+  },
+});
+
+// Get communities for a project
+export const getProjectCommunities = query({
+  args: {
+    projectId: v.id("projects"),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      return [];
+    }
+
+    // First verify user owns the project
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== user._id) {
+      return [];
+    }
+
+    const communities = await ctx.db
+      .query("communities")
+      .withIndex("by_project", q => q.eq("projectId", args.projectId))
+      .collect();
+
+    return communities;
+  },
+});
+
+// Get posts for a project
+export const getProjectPosts = query({
+  args: {
+    projectId: v.id("projects"),
+    limit: v.optional(v.number()),
+    sentiment: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      return [];
+    }
+
+    // First verify user owns the project
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== user._id) {
+      return [];
+    }
+
+    let query = ctx.db
+      .query("posts")
+      .withIndex("by_project", q => q.eq("projectId", args.projectId));
+
+    // Filter by sentiment if specified
+    if (args.sentiment) {
+      query = query.withIndex("by_sentiment", q => q.eq("sentiment", args.sentiment));
+    }
+
+    const posts = await query.order("desc").take(args.limit || 50);
+    return posts;
+  },
+});
+
+// Update project status
+export const updateProjectStatus = mutation({
+  args: {
+    projectId: v.id("projects"),
+    status: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    const project = await ctx.db.get(args.projectId);
+    if (!project || project.userId !== user._id) {
+      throw new Error("Project not found or access denied");
+    }
+
+    await ctx.db.patch(args.projectId, {
+      status: args.status,
+      updatedAt: Date.now(),
     });
+
+    return args.projectId;
+  },
+});
+
+// Get user settings
+export const getUserSettings = query({
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      return null;
+    }
+
+    const settings = await ctx.db
+      .query("userSettings")
+      .withIndex("by_user", q => q.eq("userId", user._id))
+      .first();
+
+    return settings;
+  },
+});
+
+// Update user settings
+export const updateUserSettings = mutation({
+  args: {
+    preferences: v.optional(v.object({
+      notificationEmails: v.boolean(),
+      weeklyDigest: v.boolean(),
+      aiModelPreference: v.string(),
+      maxTokensPerRequest: v.number(),
+    })),
+  },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    const existingSettings = await ctx.db
+      .query("userSettings")
+      .withIndex("by_user", q => q.eq("userId", user._id))
+      .first();
+
+    if (existingSettings) {
+      await ctx.db.patch(existingSettings._id, {
+        preferences: { ...existingSettings.preferences, ...args.preferences },
+        updatedAt: Date.now(),
+      });
+      return existingSettings._id;
+    } else {
+      // Create settings if they don't exist
+      const settingsId = await ctx.db.insert("userSettings", {
+        userId: user._id,
+        preferences: args.preferences || {
+          notificationEmails: true,
+          weeklyDigest: true,
+          aiModelPreference: "gpt-4",
+          maxTokensPerRequest: 2000,
+        },
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      });
+      return settingsId;
+    }
   },
 });

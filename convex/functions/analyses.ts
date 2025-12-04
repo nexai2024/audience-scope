@@ -14,7 +14,7 @@ export const createAnalysis = mutation({
     details: v.optional(v.object({
       insights: v.array(v.string()),
       recommendations: v.array(v.string()),
-      dataPoints: v.optional(v.array(v.string)),
+      dataPoints: v.optional(v.array(v.string())),
       confidence: v.optional(v.number()),
     })),
     errorMessage: v.optional(v.string()),
@@ -42,10 +42,10 @@ export const updateAnalysis = mutation({
     analysisId: v.id("analyses"),
     summary: v.optional(v.string()),
     details: v.optional(v.object({
-      insights: v.array(v.string),
-      recommendations: v.array(v.string),
-      dataPoints: v.optional(v.array(v.string)),
-      confidence: v.optional(v.number),
+      insights: v.array(v.string()),
+      recommendations: v.array(v.string()),
+      dataPoints: v.optional(v.array(v.string())),
+      confidence: v.optional(v.number()),
     })),
     tokensUsed: v.optional(v.number()),
     cost: v.optional(v.number()),
@@ -75,9 +75,9 @@ export const getProjectAnalyses = query({
       .query("analyses")
       .withIndex("by_project", q => q.eq("projectId", args.projectId));
 
-    if (args.type) {
-      query = query.withIndex("by_type", q => q.eq("type", args.type));
-    }
+    // if (args.type) {
+    //   query = query.withIndex("by_type", q => q.eq("type", args.type));
+    // }
 
     return await query.order("desc").collect();
   },
@@ -92,7 +92,7 @@ export const getLatestAnalysis = query({
     const analyses = await ctx.db
       .query("analyses")
       .withIndex("by_project", q => q.eq("projectId", args.projectId))
-      .withIndex("by_type", q => q.eq("type", args.type))
+      //.withIndex("by_type", q => q.eq("type", args.type))
       .order("desc")
       .first();
 

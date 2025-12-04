@@ -36,12 +36,12 @@ const Navbar = () => {
     { path: '/analytics', label: 'Analytics', icon: FiTrendingUp, priority: 'low' },
   ];
 
-  const isActivePath = (path: string) => {
+  const isActivePath = (path) => {
     if (path === '/dashboard' && pathname === '/') return true;
     return pathname === path;
   };
 
-  const NavItem = ({ item, isMobile = false }: { item: any; isMobile?: boolean }) => {
+  const NavItem = ({ item, isMobile = false }) => {
     const isActive = isActivePath(item.path);
     const baseClasses = isMobile
       ? "w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 font-medium"
@@ -208,6 +208,9 @@ const Navbar = () => {
                     <SafeIcon icon={FiTarget} />
                     Create New Project
                   </button>
+                </div>
+                <div className="pt-4 border-t border-gray-100">
+                    <UserButton />
                 </div>
               </div>
             </motion.div>

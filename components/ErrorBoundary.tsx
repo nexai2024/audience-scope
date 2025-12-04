@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 import * as FiIcons from 'react-icons/fi';
-import SafeIcon from './SafeIcon';
+import SafeIcon from '../common/SafeIcon';
 
 const { FiAlertTriangle, FiRefreshCw, FiHome } = FiIcons;
 
@@ -144,7 +144,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
         <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
           <div className="max-w-md w-full bg-white rounded-lg shadow-lg p-6 text-center">
             <div className="mb-6">
-              <SafeIcon icon={FiAlertTriangle} className="text-red-500 text-5xl mx-auto mb-4" />
+              <SafeIcon icon={FiAlertTriangle} className="text-red-500 text-5xl mx-auto mb-4" name={undefined} />
               <h1 className="text-2xl font-bold text-gray-900 mb-2">
                 Something went wrong
               </h1>
@@ -159,7 +159,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
                   onClick={this.retry}
                   className="w-full bg-indigo-600 text-white py-3 px-4 rounded-lg hover:bg-indigo-700 transition-colors flex items-center justify-center"
                 >
-                  <SafeIcon icon={FiRefreshCw} className="mr-2" />
+                  <SafeIcon icon={FiRefreshCw} className="mr-2" name={undefined} />
                   Try Again {retryCount > 0 && `(${retryCount}/${maxRetries})`}
                 </button>
               )}
@@ -168,7 +168,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
                 onClick={this.goHome}
                 className="w-full bg-gray-600 text-white py-3 px-4 rounded-lg hover:bg-gray-700 transition-colors flex items-center justify-center"
               >
-                <SafeIcon icon={FiHome} className="mr-2" />
+                <SafeIcon icon={FiHome} className="mr-2" name={undefined} />
                 Go Home
               </button>
 

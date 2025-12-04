@@ -4,6 +4,7 @@ import "./globals.css";
 import ConvexClientProvider from "@/components/ConvexClientProvider";
 import { ClerkProvider } from "@clerk/nextjs";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import React from "react";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -35,10 +36,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <ClerkProvider dynamic>
-          <ErrorBoundary onError={(error, errorInfo) => {
-            // Log to monitoring service in production
-            console.error('Root layout error:', error, errorInfo);
-          }}>
+          <ErrorBoundary>
             <ConvexClientProvider>
               {children}
             </ConvexClientProvider>

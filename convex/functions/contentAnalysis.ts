@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, action, query } from "../_generated/server";
 import { api } from "../_generated/api";
 import { ContentService } from "../services/contentService";
+import { Id } from "../_generated/dataModel";
 
 // Analyze content from discovered communities
 export const analyzeCommunityContent = action({
@@ -27,7 +28,7 @@ export const analyzeCommunityContent = action({
     // Get communities for the project
     const communities = [];
     for (const communityId of args.communityIds) {
-      const community = await ctx.runQuery(api.communities.getCommunity, {
+      const community = await ctx.runQuery(api.functions.communities.getCommunity, {
         communityId,
       });
       if (community && community.projectId === args.projectId) {
@@ -49,7 +50,7 @@ export const analyzeCommunityContent = action({
 
     try {
       // Create analysis record
-      const analysisId = await ctx.runMutation(api.analyses.createAnalysis, {
+      const analysisId = await ctx.runMutation(api.functions.analyses.createAnalysis, {
         projectId: args.projectId,
         type: "content_analysis",
         title: "Community Content Analysis",
@@ -81,8 +82,8 @@ export const analyzeCommunityContent = action({
         const analysis = analyses[i];
 
         // Create post record
-        const postId = await ctx.runMutation(api.posts.createPost, {
-          communityId: content.communityId,
+        const postId = await ctx.runMutation(api.functions.posts.createPost, {
+          communityId: content.communityId as Id<"communities">,
           projectId: args.projectId,
           externalId: content.id,
           title: content.title,
@@ -121,7 +122,7 @@ export const analyzeCommunityContent = action({
       const trends = await contentService.extractTrends(analyses);
 
       // Update analysis record
-      await ctx.runMutation(api.analyses.updateAnalysis, {
+      await ctx.runMutation(api.functions.analyses.updateAnalysis, {
         analysisId,
         summary: `Analyzed ${results.postsAnalyzed} posts, found ${results.opportunitiesFound} opportunities`,
         details: {
@@ -184,9 +185,9 @@ export const getAnalyzedPosts = query({
       .withIndex("by_project", q => q.eq("projectId", args.projectId));
 
     // Apply filters
-    if (args.sentiment) {
-      query = query.withIndex("by_sentiment", q => q.eq("sentiment", args.sentiment));
-    }
+    // if (args.sentiment) {
+    //   query = query.withIndex("by_sentiment", q => q.eq("sentiment", args.sentiment));
+    // }
 
     if (args.businessValue) {
       // Filter by opportunity score ranges
@@ -198,9 +199,9 @@ export const getAnalyzedPosts = query({
       ).collect();
 
       return posts.filter(post => {
-        if (args.businessValue === 'high') return post.opportunityScore >= 0.7;
-        if (args.businessValue === 'medium') return post.opportunityScore >= 0.4 && post.opportunityScore < 0.7;
-        return post.opportunityScore < 0.4;
+        if (args.businessValue === 'high') return post.opportunityScore || 0 >= 0.7;
+        if (args.businessValue === 'medium') return post.opportunityScore || 0 >= 0.4 && post.opportunityScore || 0 < 0.7;
+        return post.opportunityScore || 0 < 0.4;
       }).slice(0, args.limit || 50);
     }
 
@@ -233,7 +234,7 @@ export const getHighValueOpportunities = query({
     return await ctx.db
       .query("posts")
       .withIndex("by_project", q => q.eq("projectId", args.projectId))
-      .withIndex("by_opportunity", q => q.gte("opportunityScore", minScore))
+      //.withIndex("by_opportunity", q => q.gte("opportunityScore", minScore))
       .order("desc")
       .take(args.limit || 20);
   },
@@ -270,7 +271,7 @@ export const getPostsBySentiment = query({
       const posts = await ctx.db
         .query("posts")
         .withIndex("by_project", q => q.eq("projectId", args.projectId))
-        .withIndex("by_sentiment", q => q.eq("sentiment", sentiment))
+        //.withIndex("by_sentiment", q => q.eq("sentiment", sentiment))
         .order("desc")
         .take(10);
 
@@ -364,7 +365,7 @@ export const getContentSummary = query({
     summary.recentActivity = await ctx.db
       .query("posts")
       .withIndex("by_project", q => q.eq("projectId", args.projectId))
-      .withIndex("by_opportunity", q => q.gte("opportunityScore", 0.6))
+      //.withIndex("by_opportunity", q => q.gte("opportunityScore", 0.6))
       .order("desc")
       .take(5);
 

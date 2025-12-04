@@ -53,13 +53,13 @@ export const getCommunitiesByProject = query({
       .withIndex("by_project", q => q.eq("projectId", args.projectId));
 
     // Apply filters
-    if (args.platform) {
-      query = query.withIndex("by_platform", q => q.eq("platform", args.platform));
-    }
+    // if (args.platform) {
+    //   query = query.withIndex("by_platform", q => q.eq("platform", args.platform));
+    // }
 
-    if (args.activityLevel) {
-      query = query.withIndex("by_activity", q => q.eq("activityLevel", args.activityLevel));
-    }
+    // if (args.activityLevel) {
+    //   query = query.withIndex("by_activity", q => q.eq("activityLevel", args.activityLevel));
+    // }
 
     const communities = await query
       .order("desc")

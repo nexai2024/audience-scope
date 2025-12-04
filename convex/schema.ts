@@ -3,6 +3,18 @@ import { v } from "convex/values";
 
 // Production database schema for AudienceScope
 export default defineSchema({
+  // Temporary: Old table name for migration purposes
+  // TODO: Remove this after migration is complete
+  user: defineTable({
+    clerkId: v.optional(v.string()),
+    email: v.string(),
+    name: v.optional(v.string()),
+    avatarUrl: v.optional(v.string()),
+    subscription: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_clerk", ["clerkId"]),
+
   users: defineTable({
     clerkId: v.string(),
     email: v.string(),

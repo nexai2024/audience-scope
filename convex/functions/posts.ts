@@ -77,9 +77,9 @@ export const getPostsByCommunity = query({
       .query("posts")
       .withIndex("by_community", q => q.eq("communityId", args.communityId));
 
-    if (args.sentiment) {
-      query = query.withIndex("by_sentiment", q => q.eq("sentiment", args.sentiment));
-    }
+    // if (args.sentiment) {
+    //   query = query.withIndex("by_sentiment", q => q.eq("sentiment", args.sentiment));
+    // }
 
     return await query.order("desc").take(args.limit || 50);
   },
@@ -150,12 +150,12 @@ export const getTrendingPosts = query({
     const posts = await ctx.db
       .query("posts")
       .withIndex("by_project", q => q.eq("projectId", args.projectId))
-      .withIndex("by_posted_date", q => q.gte("postedAt", cutoffTime))
+      //.withIndex("by_posted_date", q => q.gte("postedAt", cutoffTime))
       .collect();
 
     // Calculate trending score based on engagement and recency
     return posts
-      .map(post => {
+      .map((post: any) => {
         const engagement = post.engagementMetrics.likes + post.engagementMetrics.comments;
         const age = now - post.postedAt;
         const ageFactor = Math.max(0.1, 1 - (age / timeframeMs)); // Decay over time
@@ -166,7 +166,7 @@ export const getTrendingPosts = query({
           trendingScore,
         };
       })
-      .sort((a, b) => b.trendingScore - a.trendingScore)
+      .sort((a: any, b: any) => b.trendingScore - a.trendingScore)
       .slice(0, args.limit || 20);
   },
 });

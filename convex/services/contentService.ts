@@ -132,10 +132,16 @@ export class ContentService {
         aiProvider
       );
 
-      if (result.success) {
-        return this.parseAnalysisResult(result.analysis);
+      if (result && result.content) {
+        try {
+          const analysis = JSON.parse(result.content);
+          return this.parseAnalysisResult(analysis);
+        } catch (parseError) {
+          console.error('Failed to parse AI response:', parseError);
+          throw new Error('AI analysis failed: Invalid JSON response');
+        }
       } else {
-        throw new Error('AI analysis failed');
+        throw new Error('AI analysis failed: No content in response');
       }
     } catch (error) {
       console.error('Error analyzing content:', error);

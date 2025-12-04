@@ -1,24 +1,30 @@
 import { v } from "convex/values";
 import { query, mutation, action } from "./_generated/server";
 import { api } from "./_generated/api";
+import { QueryCtx, MutationCtx } from "./_generated/server";
 
 // User Management Functions for AudienceScope
 
-// Get current authenticated user
+// Helper function to get current authenticated user (for use within same file)
+async function getCurrentUserHelper(ctx: QueryCtx | MutationCtx) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) {
+    return null;
+  }
+
+  // Look up user by Clerk ID
+  const user = await ctx.db
+    .query("users")
+    .withIndex("by_clerk", q => q.eq("clerkId", identity.subject))
+    .first();
+
+  return user;
+}
+
+// Get current authenticated user (public API)
 export const getCurrentUser = query({
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      return null;
-    }
-
-    // Look up user by Clerk ID
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_clerk", q => q.eq("clerkId", identity.subject))
-      .first();
-
-    return user;
+    return await getCurrentUserHelper(ctx);
   },
 });
 
@@ -85,7 +91,7 @@ export const ensureUserExists = mutation({
 // Get user projects
 export const getUserProjects = query({
   handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserHelper(ctx);
     if (!user) {
       return [];
     }
@@ -107,7 +113,7 @@ export const createProject = mutation({
     description: v.string(),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserHelper(ctx);
     if (!user) {
       throw new Error("User not authenticated");
     }
@@ -132,7 +138,7 @@ export const getProject = query({
     projectId: v.id("projects"),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserHelper(ctx);
     if (!user) {
       return null;
     }
@@ -152,7 +158,7 @@ export const getProjectPersonas = query({
     projectId: v.id("projects"),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserHelper(ctx);
     if (!user) {
       return [];
     }
@@ -178,7 +184,7 @@ export const getProjectCommunities = query({
     projectId: v.id("projects"),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserHelper(ctx);
     if (!user) {
       return [];
     }
@@ -206,7 +212,7 @@ export const getProjectPosts = query({
     sentiment: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserHelper(ctx);
     if (!user) {
       return [];
     }
@@ -222,9 +228,9 @@ export const getProjectPosts = query({
       .withIndex("by_project", q => q.eq("projectId", args.projectId));
 
     // Filter by sentiment if specified
-    if (args.sentiment) {
-      query = query.withIndex("by_sentiment", q => q.eq("sentiment", args.sentiment));
-    }
+    // if (args.sentiment) {
+    //   query = query.withIndex("by_sentiment", q => q.eq("sentiment", args.sentiment));
+    // }
 
     const posts = await query.order("desc").take(args.limit || 50);
     return posts;
@@ -238,7 +244,7 @@ export const updateProjectStatus = mutation({
     status: v.string(),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserHelper(ctx);
     if (!user) {
       throw new Error("User not authenticated");
     }
@@ -260,7 +266,7 @@ export const updateProjectStatus = mutation({
 // Get user settings
 export const getUserSettings = query({
   handler: async (ctx) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserHelper(ctx);
     if (!user) {
       return null;
     }
@@ -285,7 +291,7 @@ export const updateUserSettings = mutation({
     })),
   },
   handler: async (ctx, args) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserHelper(ctx);
     if (!user) {
       throw new Error("User not authenticated");
     }
@@ -296,8 +302,23 @@ export const updateUserSettings = mutation({
       .first();
 
     if (existingSettings) {
+      // Merge preferences, only including defined values from args.preferences
+      const defaultPreferences = existingSettings.preferences || {
+        notificationEmails: true,
+        weeklyDigest: true,
+        aiModelPreference: "gpt-4",
+        maxTokensPerRequest: 2000,
+      };
+
+      const mergedPreferences = {
+        notificationEmails: args.preferences?.notificationEmails ?? defaultPreferences.notificationEmails,
+        weeklyDigest: args.preferences?.weeklyDigest ?? defaultPreferences.weeklyDigest,
+        aiModelPreference: args.preferences?.aiModelPreference ?? defaultPreferences.aiModelPreference,
+        maxTokensPerRequest: args.preferences?.maxTokensPerRequest ?? defaultPreferences.maxTokensPerRequest,
+      };
+
       await ctx.db.patch(existingSettings._id, {
-        preferences: { ...existingSettings.preferences, ...args.preferences },
+        preferences: mergedPreferences,
         updatedAt: Date.now(),
       });
       return existingSettings._id;

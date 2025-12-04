@@ -48,7 +48,7 @@ export const analyzeProduct = action({
 
     try {
       // Create analysis record
-      const analysisId = await ctx.runMutation(api.analyses.createAnalysis, {
+      const analysisId = await ctx.runMutation(api.functions.analyses.createAnalysis, {
         projectId: args.projectId,
         type: "product_analysis",
         title: "Product Analysis",
@@ -71,14 +71,14 @@ export const analyzeProduct = action({
       }
 
       // Update project with analysis results
-      await ctx.runMutation(api.projects.updateProjectAnalysis, {
+      await ctx.runMutation(api.functions.projects.updateProjectAnalysis, {
         projectId: args.projectId,
         analysis: analysisResult,
         status: "analyzed",
       });
 
       // Update analysis record
-      await ctx.runMutation(api.analyses.updateAnalysis, {
+      await ctx.runMutation(api.functions.analyses.updateAnalysis, {
         analysisId,
         summary: analysisResult.summary || "Product analysis completed",
         details: {
@@ -96,7 +96,7 @@ export const analyzeProduct = action({
       });
 
       // Track API usage
-      await ctx.runMutation(api.apiUsage.trackUsage, {
+      await ctx.runMutation(api.functions.apiUsage.trackUsage, {
         userId: user._id,
         service: provider.name,
         endpoint: "analyzeProduct",
@@ -132,7 +132,7 @@ export const generatePersonas = action({
       maxTokens: v.number(),
     })),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<any> => {
     // Get user and verify project ownership
     const user = await ctx.runQuery(api.myFunctions.getCurrentUser);
     if (!user) {
@@ -159,7 +159,7 @@ export const generatePersonas = action({
 
     try {
       // Create analysis record
-      const analysisId = await ctx.runMutation(api.analyses.createAnalysis, {
+      const analysisId = await ctx.runMutation(api.functions.analyses.createAnalysis, {
         projectId: args.projectId,
         type: "persona_generation",
         title: "AI Persona Generation",
@@ -188,7 +188,7 @@ export const generatePersonas = action({
       // Save personas to database
       const savedPersonas = [];
       for (const persona of personasResult.personas || []) {
-        const personaId = await ctx.runMutation(api.personas.createPersona, {
+        const personaId = await ctx.runMutation(api.functions.personas.createPersona, {
           projectId: args.projectId,
           name: persona.name,
           demographics: persona.demographics,
@@ -205,7 +205,7 @@ export const generatePersonas = action({
       }
 
       // Update analysis record
-      await ctx.runMutation(api.analyses.updateAnalysis, {
+      await ctx.runMutation(api.functions.analyses.updateAnalysis, {
         analysisId,
         summary: `Generated ${savedPersonas.length} AI personas`,
         details: {
@@ -219,13 +219,13 @@ export const generatePersonas = action({
       });
 
       // Update project status
-      await ctx.runMutation(api.projects.updateProjectStatus, {
+      await ctx.runMutation(api.functions.projects.updateProjectAnalysis, {
         projectId: args.projectId,
         status: "personas_generated",
       });
 
       // Track API usage
-      await ctx.runMutation(api.apiUsage.trackUsage, {
+      await ctx.runMutation(api.functions.apiUsage.trackUsage, {
         userId: user._id,
         service: provider.name,
         endpoint: "generatePersonas",
@@ -304,7 +304,7 @@ export const analyzeContent = action({
       }
 
       // Track API usage
-      await ctx.runMutation(api.apiUsage.trackUsage, {
+      await ctx.runMutation(api.functions.apiUsage.trackUsage, {
         userId: user._id,
         service: provider.name,
         endpoint: "analyzeContent",

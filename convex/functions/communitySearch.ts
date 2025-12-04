@@ -11,7 +11,7 @@ export const searchCommunities = action({
     platforms: v.optional(v.array(v.string())),
     limit: v.optional(v.number()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<any> => {
     // Get user and verify project ownership
     const user = await ctx.runQuery(api.myFunctions.getCurrentUser);
     if (!user) {
@@ -39,7 +39,7 @@ export const searchCommunities = action({
 
         // Save Reddit communities to database
         for (const community of redditCommunities) {
-          const communityId = await ctx.runMutation(api.communities.createCommunity, {
+          const communityId = await ctx.runMutation(api.functions.communities.createCommunity, {
             projectId: args.projectId,
             name: community.displayName,
             description: community.description || community.publicDescription,
@@ -47,7 +47,7 @@ export const searchCommunities = action({
             url: community.url,
             memberCount: community.subscribers,
             activityLevel: getActivityLevel(community.activeUsers, community.subscribers),
-            relevanceScore: community.relevanceScore,
+            relevanceScore: 0, // TODO: Add relevance score
             tags: extractTags(community),
             category: project.category,
             isPrivate: false,
@@ -66,7 +66,7 @@ export const searchCommunities = action({
         success: true,
         communitiesFound: results.length,
         platformResults: {
-          reddit: redditCommunities.length || 0,
+          reddit: results.length || 0,
         },
       };
 
@@ -83,7 +83,7 @@ export const getTrendingCommunities = action({
     projectId: v.id("projects"),
     limit: v.optional(v.number()),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<any> => {
     const user = await ctx.runQuery(api.myFunctions.getCurrentUser);
     if (!user) {
       throw new Error("User not authenticated");
@@ -116,7 +116,7 @@ export const getTrendingCommunities = action({
 
       // Save to database
       for (const community of relevantCommunities) {
-        const communityId = await ctx.runMutation(api.communities.createCommunity, {
+        const communityId = await ctx.runMutation(api.functions.communities.createCommunity, {
           projectId: args.projectId,
           name: community.displayName,
           description: community.description || community.publicDescription,
@@ -138,7 +138,7 @@ export const getTrendingCommunities = action({
       return {
         success: true,
         communitiesFound: results.length,
-        communities: relevantCommunities.map(c => ({
+        communities: relevantCommunities.map((c: any) => ({
           name: c.displayName,
           description: c.description,
           subscribers: c.subscribers,
@@ -174,7 +174,7 @@ function getActivityLevel(activeUsers: number, totalUsers: number): string {
 }
 
 function extractTags(community: any): string[] {
-  const tags = [];
+  const tags: string[] = [];
 
   // Extract tags from name and description
   const text = `${community.name} ${community.description}`.toLowerCase();

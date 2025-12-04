@@ -226,12 +226,12 @@ export class AIService {
         ),
       ]);
 
-      const content = completion.choices[0]?.message?.content || '';
+      const content = (completion as any).choices[0]?.message?.content || '';
       if (!content) {
         throw new AIServiceError('openai', 'Empty response from OpenAI', 'EMPTY_RESPONSE', true);
       }
 
-      const tokensUsed = completion.usage?.total_tokens || 0;
+      const tokensUsed = (completion as any).usage?.total_tokens || 0;
 
       return {
         content,
@@ -293,12 +293,12 @@ export class AIService {
         ),
       ]);
 
-      const content = message.content[0]?.type === 'text' ? message.content[0].text : '';
+      const content = (message as any).content[0]?.type === 'text' ? (message as any).content[0].text : '';
       if (!content) {
         throw new AIServiceError('anthropic', 'Empty response from Anthropic', 'EMPTY_RESPONSE', true);
       }
 
-      const tokensUsed = message.usage?.input_tokens + message.usage?.output_tokens || 0;
+      const tokensUsed = (message as any).usage?.input_tokens + (message as any).usage?.output_tokens || 0;
 
       return {
         content,

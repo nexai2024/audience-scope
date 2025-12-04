@@ -3,7 +3,6 @@
 import {
   Authenticated,
   Unauthenticated,
-  UserButton,
 } from "convex/react";
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
@@ -78,15 +77,16 @@ function UnauthenticatedContent() {
 }
 
 function AuthenticatedContent() {
-  const { viewer, numbers } = useQuery(api.myFunctions.listNumbers, { count: 10 }) ?? {};
+  const { viewer, numbers } = { viewer: [], numbers: [] };
+  // const { viewer, numbers } = useQuery(api.myFunctions.listNumbers, { count: 10 }) ?? {};
 
-  if (viewer === undefined || numbers === undefined) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="loading-spinner"></div>
-      </div>
-    );
-  }
+  // if (viewer === undefined || numbers === undefined) {
+  //   return (
+  //     <div className="flex items-center justify-center py-20">
+  //       <div className="loading-spinner"></div>
+  //     </div>
+  //   );
+  // }
 
   return (
     <section className="py-20">
@@ -120,7 +120,9 @@ function AuthenticatedContent() {
           {/* Quick Stats */}
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
             <div className="card card-compact text-center">
-              <div className="text-3xl font-bold gradient-text mb-2">{numbers?.length || 0}</div>
+              <div className="text-3xl font-bold gradient-text mb-2">
+                {Array.isArray(numbers) ? numbers.length : 0}
+              </div>
               <div className="text-gray-600 font-medium">Active Projects</div>
             </div>
             <div className="card card-compact text-center">
